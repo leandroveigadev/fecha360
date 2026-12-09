@@ -9,7 +9,7 @@
 | Status | Rascunho — em revisão |
 | Autor | Leandro Veiga |
 | Data de criação | 20/11/2026 |
-| Classificação | Interno — projeto de portfólio |
+| Classificação | Público — projeto de portfólio |
 | Documentos relacionados | DOC-ARQ-002 Documento de Arquitetura (a elaborar) · DOC-DIC-003 Dicionário de Dados (a elaborar) |
 
 ### Histórico de revisões
