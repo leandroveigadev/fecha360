@@ -5,8 +5,8 @@
 | Campo | Valor |
 |---|---|
 | Código do documento | DOC-REQ-001 |
-| Versão | 0.1 |
-| Status | Rascunho — em revisão |
+| Versão | 0.2 |
+| Status | Concluído — aguardando aprovação |
 | Autor | Leandro Veiga |
 | Data de criação | 20/11/2026 |
 | Classificação | Público — projeto de portfólio |
@@ -17,8 +17,9 @@
 | Versão | Data | Autor | Descrição da alteração |
 |---|---|---|---|
 | 0.1 | 20/11/2026 | Leandro Veiga | Versão inicial: contexto, escopo, requisitos, regras de negócio e KPIs |
+| 0.2 | 21/12/2026 | Leandro Veiga | Revisão geral: ordem de aplicação das regras (RN-08), forma de medir cada KPI e texto simplificado |
 
-> **Aviso:** este é um projeto de portfólio. A empresa, os CNPJs, os clientes e todos os valores são **fictícios**. O processo descrito foi modelado a partir de experiência profissional real com conciliação financeira em e-commerce e marketplace, sem uso de qualquer dado ou informação confidencial de empregadores.
+> **Aviso:** este é um projeto de portfólio. A empresa, os CNPJs, os clientes e todos os valores são **fictícios**. O processo descrito foi modelado a partir de experiência profissional real com conciliação financeira em e-commerce e marketplace, sem uso de dado ou informação confidencial de empregadores.
 
 ---
 
@@ -50,11 +51,11 @@
 
 A empresa fictícia **Atlas Comércio Group** opera em dois negócios: **e-commerce e marketplace** (Atlas Digital Ltda.) e **distribuição B2B** (Atlas Distribuição Ltda.). Hoje, a conciliação entre o que os bancos e marketplaces efetivamente pagaram e o que está registrado no ERP é feita **manualmente, todos os dias, em planilhas**, cruzando exportações de três origens diferentes (ERP TOTVS, relatórios Qlik e arquivos CSV de bancos e marketplaces).
 
-Esse processo é lento, sujeito a erro humano, não deixa rastro de quem decidiu o quê e atrasa o fechamento mensal.
+Esse processo é lento, sujeito a erro humano, não registra quem decidiu o quê e atrasa o fechamento mensal.
 
-O **Fecha360** automatiza esse ciclo: ingere as fontes diariamente, padroniza e valida os dados em uma arquitetura medalhão (bronze, silver e gold), executa regras de conciliação automática, encaminha as divergências para tratamento com justificativa e aprovação, e entrega indicadores de fechamento em painéis do Power BI.
+O **Fecha360** automatiza esse ciclo: carrega as fontes todos os dias, padroniza e valida os dados em uma arquitetura medalhão (bronze, silver e gold), aplica regras de conciliação automática, envia as divergências para tratamento com justificativa e aprovação, e mostra os indicadores de fechamento em painéis do Power BI.
 
-**Resultado esperado:** reduzir o esforço manual de conciliação, tornar cada divergência rastreável e auditável, e dar à controladoria e à diretoria visibilidade diária do status do fechamento.
+**Resultado esperado:** reduzir o esforço manual de conciliação, tornar cada divergência rastreável e auditável, e mostrar à controladoria e à diretoria, todo dia, o status do fechamento.
 
 ---
 
@@ -237,7 +238,7 @@ Prioridade pelo método **MoSCoW**: **M** = obrigatório (Must) · **S** = impor
 
 | ID | Requisito | Prioridade |
 |---|---|---|
-| RF-09 | O sistema deve executar a conciliação automática conforme as regras RN-01 a RN-08, na ordem de prioridade definida. | M |
+| RF-09 | O sistema deve executar a conciliação automática conforme as regras RN-01 a RN-07, na ordem de prioridade definida, apenas sobre registros que não foram marcados como duplicados (RN-08). | M |
 | RF-10 | Cada conciliação deve registrar qual regra foi aplicada e a diferença encontrada (quando houver tolerância). | M |
 | RF-11 | O sistema deve suportar conciliação 1:1, 1:N (pagamento parcial) e N:1 (pagamento agrupado). | M |
 | RF-12 | Todo item não conciliado deve gerar uma **exceção** com código do catálogo de divergências (seção 10). | M |
@@ -275,7 +276,7 @@ Prioridade pelo método **MoSCoW**: **M** = obrigatório (Must) · **S** = impor
 
 ## 9. Regras de negócio
 
-As regras de conciliação são avaliadas **em ordem de prioridade**. Um item conciliado por uma regra não é avaliado pelas seguintes.
+As regras RN-01 a RN-07 são avaliadas **em ordem de prioridade**. Um item conciliado por uma regra não é avaliado pelas seguintes. A RN-08 (duplicidade) é aplicada antes, na camada silver, para tirar os duplicados da conciliação.
 
 | ID | Regra | Descrição | Parâmetros (valores iniciais) |
 |---|---|---|---|
@@ -286,13 +287,13 @@ As regras de conciliação são avaliadas **em ordem de prioridade**. Um item co
 | RN-05 | Pagamento parcial (1:N) | Soma de vários créditos do mesmo documento igual ao valor do título, dentro da tolerância. | Máx. 5 parcelas por título |
 | RN-06 | Pagamento agrupado (N:1) | Um crédito único igual à soma de vários títulos do mesmo cliente, na mesma data. | Máx. 20 títulos por crédito |
 | RN-07 | Conciliação por valor e data (sem documento) | Mesmo valor exato e mesma data, quando o documento não está disponível. Só aplica quando há **um único** candidato. | Exige candidato único |
-| RN-08 | Duplicidade | Dois ou mais registros com mesma origem, documento, valor e data são marcados como duplicados e não entram na conciliação. | — |
+| RN-08 | Duplicidade | Dois ou mais registros com mesma origem, documento, valor e data são marcados como duplicados antes da conciliação e não entram nela. | — |
 | RN-09 | Alçada de aprovação | Ajustes até o limite são aprovados pelo coordenador financeiro; acima, pelo controller. | Limite: R$ 1.000,00 |
 | RN-10 | Prazo de tratamento | Exceções devem ser tratadas no prazo; após isso, são escaladas. | 2 dias úteis |
 | RN-11 | Trava de período | Após o fechamento aprovado, o período fica somente leitura. | — |
 | RN-12 | Devolução | Toda devolução registrada no ERP deve ter estorno correspondente (no banco ou no repasse do marketplace) dentro do prazo. | Prazo: 10 dias úteis |
 
-> **Boa prática aplicada:** todos os valores da coluna "Parâmetros" ficam em uma tabela de configuração no banco (RF-13). A regra está no código; o número está no dado. Assim, o negócio muda uma tolerância sem precisar de um novo deploy.
+> **Boa prática aplicada:** todos os valores da coluna "Parâmetros" ficam em uma tabela de configuração no banco (RF-13). A regra está no código; o número está no dado. Assim, o negócio muda uma tolerância sem precisar publicar uma nova versão do código.
 
 ---
 
@@ -318,15 +319,15 @@ Toda exceção recebe um código padronizado. Isso permite medir, priorizar e at
 
 | ID | Indicador | Definição / fórmula | Granularidade | Meta | Público |
 |---|---|---|---|---|---|
-| KPI-01 | % conciliado automático (quantidade) | Itens conciliados pelo motor ÷ total de itens elegíveis | Dia, conta, empresa | ≥ 85% | Gerencial |
-| KPI-02 | % conciliado (valor) | Valor conciliado ÷ valor total movimentado | Dia, conta, empresa | ≥ 95% | Executivo |
-| KPI-03 | Valor pendente de conciliação | Soma do valor das exceções em aberto | Empresa, tipo de divergência | Tendência de queda | Executivo |
+| KPI-01 | % conciliado automático (quantidade) | Itens conciliados pelo motor ÷ total de itens elegíveis (exclui duplicados e registros em quarentena) | Dia, conta, empresa | ≥ 85% | Gerencial |
+| KPI-02 | % conciliado (valor) | Valor conciliado ÷ valor total dos itens elegíveis no período | Dia, conta, empresa | ≥ 95% | Executivo |
+| KPI-03 | Valor pendente de conciliação | Soma do valor das exceções em aberto, medida no fim de cada dia | Empresa, tipo de divergência | Sem meta numérica no MVP; acompanha-se a tendência | Executivo |
 | KPI-04 | Aging das pendências | Distribuição das exceções abertas por faixa de idade (0–2, 3–5, 6–10, > 10 dias úteis) | Empresa, tipo | 0 itens > 10 dias | Gerencial |
 | KPI-05 | Tempo médio de resolução | Média de dias úteis entre a criação e a resolução da exceção | Mês, analista, tipo | ≤ 2 dias úteis | Gerencial |
-| KPI-06 | Exceções por tipo (Pareto) | Quantidade e valor de exceções por código DIV | Mês | — (análise de causa raiz) | Gerencial |
+| KPI-06 | Exceções por tipo (Pareto) | Quantidade e valor de exceções por código DIV | Mês | Sem meta; serve para análise de causa raiz | Gerencial |
 | KPI-07 | Prazo do fechamento | Dias úteis entre o fim do mês e o fechamento aprovado | Mês, empresa | ≤ 3 dias úteis | Executivo |
 | KPI-08 | % do checklist de fechamento concluído | Tarefas concluídas ÷ tarefas previstas no período | Mês, empresa | 100% no prazo | Gerencial |
-| KPI-09 | Taxa efetiva de marketplace | Taxas cobradas ÷ valor bruto vendido | Mês, marketplace | Dentro do contratado | Executivo |
+| KPI-09 | Taxa efetiva de marketplace | Taxas cobradas ÷ valor bruto vendido; comparada com a taxa contratada, cadastrada por marketplace na tabela de parâmetros | Mês, marketplace | Não acima da taxa contratada | Executivo |
 | KPI-10 | Devoluções sem estorno | Quantidade e valor de DIV-06 em aberto | Mês, canal | 0 acima do prazo | Gerencial |
 | KPI-11 | Taxa de rejeição na qualidade de dados | Registros em quarentena ÷ registros recebidos | Dia, fonte | ≤ 1% | Técnico |
 | KPI-12 | Pontualidade do pipeline | % de dias em que os dados ficaram prontos até 07h00 | Mês | ≥ 95% | Técnico |
@@ -433,6 +434,7 @@ flowchart TB
 - As fontes do ERP e dos bancos são disponibilizadas como arquivo em uma pasta de entrada até 05h30.
 - Cada fonte mantém o mesmo layout; mudanças de layout são comunicadas com antecedência.
 - O identificador do documento (nosso número, ID do pedido) está presente na maioria dos lançamentos bancários.
+- A taxa contratada de cada marketplace é informada na tabela de parâmetros (base do KPI-09 e da DIV-07).
 
 ### 16.2 Restrições
 
